@@ -1,0 +1,75 @@
+{
+  "description": "Synthetic Fabric IQ-style semantic model: entities and relationships connecting roles, certifications, skills, and readiness rules. Demo data only.",
+  "certifications": [
+    {
+      "id": "AZ-204",
+      "title": "Developing Solutions for Microsoft Azure",
+      "skills": [
+        "Azure App Service",
+        "Azure Functions",
+        "Blob Storage",
+        "Cosmos DB",
+        "API Management",
+        "Authentication and Authorization",
+        "Monitoring and Troubleshooting"
+      ],
+      "recommended_hours": 20,
+      "pass_threshold": 75,
+      "prerequisites": [],
+      "next_step": "AZ-305"
+    },
+    {
+      "id": "AZ-400",
+      "title": "Designing and Implementing Microsoft DevOps Solutions",
+      "skills": ["CI/CD Pipelines", "Monitoring", "GitHub Actions", "Infrastructure as Code", "Release Strategy"],
+      "recommended_hours": 25,
+      "pass_threshold": 75,
+      "prerequisites": ["AZ-204"],
+      "next_step": null
+    },
+    {
+      "id": "AZ-305",
+      "title": "Designing Microsoft Azure Infrastructure Solutions",
+      "skills": ["Identity and Governance", "Data Storage Design", "Business Continuity", "Infrastructure Design"],
+      "recommended_hours": 30,
+      "pass_threshold": 75,
+      "prerequisites": ["AZ-204"],
+      "next_step": null
+    },
+    {
+      "id": "DP-203",
+      "title": "Data Engineering on Microsoft Azure",
+      "skills": ["Data Storage Design", "Data Processing", "Data Security", "Monitoring Data Solutions"],
+      "recommended_hours": 22,
+      "pass_threshold": 75,
+      "prerequisites": [],
+      "next_step": null
+    }
+  ],
+  "roles": [
+    {
+      "role": "Cloud Engineer",
+      "primary_certification": "AZ-204",
+      "secondary_certification": "AZ-305",
+      "core_skills": ["Azure App Service", "Azure Functions", "Blob Storage", "Authentication and Authorization"]
+    },
+    {
+      "role": "DevOps Engineer",
+      "primary_certification": "AZ-400",
+      "secondary_certification": "AZ-204",
+      "core_skills": ["CI/CD Pipelines", "GitHub Actions", "Infrastructure as Code"]
+    },
+    {
+      "role": "Data Engineer",
+      "primary_certification": "DP-203",
+      "secondary_certification": null,
+      "core_skills": ["Data Storage Design", "Data Processing"]
+    }
+  ],
+  "rules": {
+    "ready_for_exam": "practice_score_avg >= pass_threshold AND hours_studied >= 0.8 * recommended_hours",
+    "at_risk": "weekly_capacity_hours < remaining_hours / weeks_remaining",
+    "max_daily_study_hours": 2,
+    "weekly_checkpoint": "One practice assessment per week, target 75% before booking the exam"
+  }
+}

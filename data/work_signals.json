@@ -1,0 +1,58 @@
+[
+  {
+    "employee_id": "EMP-001",
+    "meeting_hours_per_week": 22,
+    "focus_hours_per_week": 10,
+    "preferred_learning_slot": "Morning",
+    "recurring_blocks": ["Mon 09:00-12:00 sprint ceremonies", "Thu 14:00-16:00 customer sync"],
+    "timezone": "UTC+05:30"
+  },
+  {
+    "employee_id": "EMP-002",
+    "meeting_hours_per_week": 15,
+    "focus_hours_per_week": 18,
+    "preferred_learning_slot": "Afternoon",
+    "recurring_blocks": ["Mon 10:00-11:00 standup block"],
+    "timezone": "UTC+05:30"
+  },
+  {
+    "employee_id": "EMP-003",
+    "meeting_hours_per_week": 26,
+    "focus_hours_per_week": 6,
+    "preferred_learning_slot": "Morning",
+    "recurring_blocks": ["Daily 09:30-10:30 incident triage", "Wed 13:00-17:00 release reviews"],
+    "timezone": "UTC+00:00"
+  },
+  {
+    "employee_id": "EMP-004",
+    "meeting_hours_per_week": 12,
+    "focus_hours_per_week": 20,
+    "preferred_learning_slot": "Evening",
+    "recurring_blocks": ["Tue 11:00-12:00 platform guild"],
+    "timezone": "UTC+01:00"
+  },
+  {
+    "employee_id": "EMP-005",
+    "meeting_hours_per_week": 18,
+    "focus_hours_per_week": 14,
+    "preferred_learning_slot": "Morning",
+    "recurring_blocks": ["Fri 14:00-16:00 demo prep"],
+    "timezone": "UTC+05:30"
+  },
+  {
+    "employee_id": "EMP-006",
+    "meeting_hours_per_week": 14,
+    "focus_hours_per_week": 17,
+    "preferred_learning_slot": "Afternoon",
+    "recurring_blocks": [],
+    "timezone": "UTC-05:00"
+  },
+  {
+    "employee_id": "EMP-007",
+    "meeting_hours_per_week": 20,
+    "focus_hours_per_week": 12,
+    "preferred_learning_slot": "Morning",
+    "recurring_blocks": ["Wed 09:00-11:00 data council"],
+    "timezone": "UTC-08:00"
+  }
+]
