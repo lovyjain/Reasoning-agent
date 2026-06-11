@@ -1,0 +1,65 @@
+[
+  {
+    "learner_id": "L-1001",
+    "employee_id": "EMP-001",
+    "team": "TEAM-A",
+    "role": "Cloud Engineer",
+    "certification_track": "AZ-204",
+    "practice_score_avg": 67,
+    "hours_studied": 18
+  },
+  {
+    "learner_id": "L-1002",
+    "employee_id": "EMP-002",
+    "team": "TEAM-A",
+    "role": "Cloud Engineer",
+    "certification_track": "AZ-204",
+    "practice_score_avg": 82,
+    "hours_studied": 24
+  },
+  {
+    "learner_id": "L-1003",
+    "employee_id": "EMP-003",
+    "team": "TEAM-A",
+    "role": "Cloud Engineer",
+    "certification_track": "AZ-204",
+    "practice_score_avg": 58,
+    "hours_studied": 9
+  },
+  {
+    "learner_id": "L-1004",
+    "employee_id": "EMP-004",
+    "team": "TEAM-A",
+    "role": "DevOps Engineer",
+    "certification_track": "AZ-204",
+    "practice_score_avg": 76,
+    "hours_studied": 15
+  },
+  {
+    "learner_id": "L-1005",
+    "employee_id": "EMP-005",
+    "team": "TEAM-A",
+    "role": "Cloud Engineer",
+    "certification_track": "AZ-204",
+    "practice_score_avg": 71,
+    "hours_studied": 12
+  },
+  {
+    "learner_id": "L-2001",
+    "employee_id": "EMP-006",
+    "team": "TEAM-B",
+    "role": "DevOps Engineer",
+    "certification_track": "AZ-400",
+    "practice_score_avg": 80,
+    "hours_studied": 22
+  },
+  {
+    "learner_id": "L-2002",
+    "employee_id": "EMP-007",
+    "team": "TEAM-B",
+    "role": "Data Engineer",
+    "certification_track": "DP-203",
+    "practice_score_avg": 74,
+    "hours_studied": 20
+  }
+]

@@ -1,0 +1,6 @@
+agent-framework>=1.8
+azure-identity>=1.17
+python-dotenv>=1.0
+pydantic>=2.7
+streamlit>=1.36
+pytest>=8.0
