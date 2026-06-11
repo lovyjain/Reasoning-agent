@@ -1,25 +1,45 @@
-"""CertReady orchestrator: planner-executor pipeline over the five agents.
+"""CertReady orchestrator: planner-executor pipeline over the six agents.
 
 The orchestrator owns workflow state and routing; the agents own reasoning.
-Flow: intake -> curator (with citation critic) -> capacity report (deterministic)
--> planner -> engagement -> assessment loop (diagnose, replan once for anyone
-not ready) -> manager insights.
+Flow: intake (validated) -> curator (with citation critic) -> capacity report
+(deterministic) -> planner -> engagement -> assessment loop (diagnose, replan
+for anyone not ready) -> manager insights.
+
+Grounding policy: curator and assessor outputs must carry knowledge-base
+citations. Ungrounded output is rejected once with corrective feedback
+(self-correction); if the retry also fails, the pipeline proceeds but the
+content is explicitly marked unverified so a human reviewer can act on it.
+
+Resilience: model calls are retried with backoff on transient errors
+(rate limits, timeouts); intake output is validated before any downstream
+agent consumes it, so off-topic requests end with guidance, not a crash.
 
 Each step is yielded as an Event so a UI (CLI or Streamlit) can stream the
 collaboration as it happens.
 """
 
+import asyncio
 import json
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import AsyncIterator
 
 from tools.assessment_sim import simulate_team_practice_results
 from tools.jsonutil import extract_json
 from tools.scheduling import compute_team_capacity_report
+from tools.validation import validate_goal
 
 CITATION_PATTERN = re.compile(r"\[source: [^\]]+\]")
-MAX_REPLAN_ROUNDS = 1
+RETRY_FEEDBACK = (
+    " Your previous answer was rejected by the verifier because it had no "
+    "citations. Use the knowledge-base tool and cite every recommendation."
+)
+UNGROUNDED_WARNING = (
+    " WARNING: this content is NOT verified against the approved knowledge "
+    "base; treat it as unreviewed and confirm with a human before use."
+)
+TRANSIENT_MARKERS = ("429", "rate limit", "ratelimit", "timeout", "temporarily", "overloaded", "503")
 
 
 @dataclass
@@ -64,17 +84,61 @@ class CertReadyOrchestrator:
             agents = create_agents()
         self.agents = agents
         self.state = WorkflowState()
+        self.max_attempts = 3
+        self.retry_delay = 2.0  # seconds; grows linearly per attempt
 
     async def _run_agent(self, key: str, prompt: str) -> str:
-        response = await self.agents[key].run(prompt)
-        return response.text
+        for attempt in range(self.max_attempts):
+            try:
+                response = await self.agents[key].run(prompt)
+                return response.text
+            except Exception as exc:
+                message = str(exc).lower()
+                transient = any(marker in message for marker in TRANSIENT_MARKERS)
+                if not transient or attempt == self.max_attempts - 1:
+                    raise
+                await asyncio.sleep(self.retry_delay * (attempt + 1))
+        raise RuntimeError("unreachable")
+
+    async def _run_grounded(self, key: str, prompt: str) -> tuple[str, str]:
+        """Run an agent whose output must be cited, with one corrective retry.
+
+        Returns (text, critic_verdict). If both attempts are ungrounded the
+        text is still returned, but the verdict carries an explicit warning
+        (proceed-with-warning policy: the demo degrades gracefully and the
+        UI surfaces that the content is unverified).
+        """
+        text, verdict = "", ""
+        for attempt in range(2):
+            text = await self._run_agent(key, prompt if attempt == 0 else prompt + RETRY_FEEDBACK)
+            ok, verdict = verify_citations(text)
+            if ok:
+                return text, verdict
+        return text, verdict + UNGROUNDED_WARNING
 
     async def run(self, request: str) -> AsyncIterator[Event]:
+        # Fresh state per run: an orchestrator instance may serve many
+        # requests (Streamlit session, hosted agent), and stale plans or
+        # replans must never leak into a later run's prompts.
+        self.state = WorkflowState()
         state = self.state
 
-        # 1. Intake: decompose the manager's goal into structured targets.
-        raw = await self._run_agent("intake", request)
-        state.goal = extract_json(raw)
+        # 1. Intake: decompose the manager's goal, then validate it. The
+        # current date is injected per request so long-lived processes never
+        # reason against a stale "today".
+        raw = await self._run_agent(
+            "intake",
+            f"Today is {date.today().isoformat()}.\nManager request: {request}",
+        )
+        try:
+            parsed = extract_json(raw)
+        except ValueError:
+            parsed = None
+        goal, problem = validate_goal(parsed)
+        if problem:
+            yield Event("1. Goal decomposition", "Orchestrator-Intake", problem)
+            return
+        state.goal = goal
         yield Event(
             "1. Goal decomposition", "Orchestrator-Intake",
             f"Target: **{state.goal['certification_id']}** for **{state.goal['team_id']}** "
@@ -82,19 +146,11 @@ class CertReadyOrchestrator:
             state.goal,
         )
 
-        # 2. Curator: grounded learning path, with a citation critic gate.
-        curator_prompt = (
-            f"Build a learning path for certification {state.goal['certification_id']}."
+        # 2. Curator: grounded learning path behind the citation critic gate.
+        state.learning_path, verdict = await self._run_grounded(
+            "curator",
+            f"Build a learning path for certification {state.goal['certification_id']}.",
         )
-        for attempt in range(2):
-            state.learning_path = await self._run_agent("curator", curator_prompt)
-            ok, verdict = verify_citations(state.learning_path)
-            if ok:
-                break
-            curator_prompt += (
-                " Your previous answer was rejected by the verifier because it had no "
-                "citations. Use the knowledge-base tool and cite every recommendation."
-            )
         yield Event(
             "2. Learning path (grounded)", "Learning-Path-Curator",
             state.learning_path + f"\n\n> Citation critic: {verdict}",
@@ -136,12 +192,11 @@ class CertReadyOrchestrator:
         yield Event("5. Engagement strategy", "Engagement-Agent", state.engagement)
 
         # 6. Assessment loop: grounded questions, simulated results, diagnosis,
-        #    and one replanning round for anyone not ready.
-        state.questions = await self._run_agent(
+        #    and a replanning round for anyone not ready.
+        state.questions, verdict = await self._run_grounded(
             "assessor",
             f"QUESTIONS: generate the practice questions for {state.goal['certification_id']}.",
         )
-        ok, verdict = verify_citations(state.questions)
         yield Event(
             "6a. Grounded practice questions", "Assessment-Agent",
             state.questions + f"\n\n> Citation critic: {verdict}",
@@ -158,11 +213,13 @@ class CertReadyOrchestrator:
         state.assessment = extract_json(_section_after(diagnosis_raw, "RESULTS:"))
         yield Event("6b. Readiness diagnosis", "Assessment-Agent", diagnosis_raw, state.assessment)
 
-        # Replan for learners flagged by the assessor (self-correction loop).
-        for _ in range(MAX_REPLAN_ROUNDS):
-            flagged = [r for r in state.assessment if r.get("replan_needed")]
-            if not flagged:
-                break
+        # Single replanning round for learners flagged by the assessor.
+        # Practice results in this demo are deterministic, so re-assessing
+        # before any new study would just re-flag the same learners; in
+        # production the loop closes with a fresh assessment after the
+        # revised plan has been worked through.
+        flagged = [r for r in state.assessment if r.get("replan_needed")]
+        if flagged:
             replan_prompt = (
                 f"Team capacity report:\n{report_json}\n\n"
                 f"Assessment diagnoses for learners who are NOT ready:\n{json.dumps(flagged)}\n\n"

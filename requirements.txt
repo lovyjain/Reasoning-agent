@@ -1,5 +1,6 @@
 agent-framework>=1.8
 azure-identity>=1.17
+azure-search-documents>=11.4
 python-dotenv>=1.0
 pydantic>=2.7
 streamlit>=1.36

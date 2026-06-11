@@ -40,4 +40,12 @@ if __name__ == "__main__":
     _maybe_enable_otel()
     request = " ".join(sys.argv[1:]) or DEFAULT_REQUEST
     print(f"Manager request: {request}")
-    asyncio.run(run(request))
+    try:
+        asyncio.run(run(request))
+    except KeyboardInterrupt:
+        print("\n[aborted] interrupted by user")
+        sys.exit(130)
+    except Exception as exc:
+        print(f"\n[error] workflow failed: {exc}")
+        print("Check the model configuration in .env and your Azure quota, then retry.")
+        sys.exit(1)

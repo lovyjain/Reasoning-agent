@@ -65,9 +65,16 @@ Manager request
 
 ### End-to-end flow
 
-1. **Intake** extracts `{team, certification, deadline}` from the manager's request.
+1. **Intake** extracts `{team, certification, deadline}` from the manager's
+   request. The parsed goal is treated as untrusted input: it is validated
+   against the known teams/certifications and the deadline is normalised to
+   ISO format (`tools/validation.py`). Off-topic or unanswerable requests end
+   with a guidance message instead of an error.
 2. **Curator** builds a learning path; an orchestrator-side **citation critic**
-   rejects any uncited output and forces a grounded retry.
+   rejects any uncited output and forces a grounded retry. If the retry is
+   also ungrounded, the pipeline proceeds but the content is explicitly
+   marked unverified (proceed-with-warning policy) — the same gate applies to
+   the Assessment Agent's questions.
 3. **Scheduler tool** (deterministic, unit-tested) computes per-person weekly
    study capacity from work signals and flags infeasible deadlines.
 4. **Planner** turns capacity numbers + cited content into weekly milestones.
@@ -142,6 +149,11 @@ What is covered:
   scripted stub agents: all seven steps fire in order, the citation critic
   forces a grounded retry, the replan loop targets only flagged learners, and
   no replan happens when everyone is ready.
+- **Input validation & resilience** — off-topic requests and hallucinated
+  teams/certifications stop with guidance instead of crashing; human-format
+  deadlines are normalised; transient rate-limit errors are retried with
+  backoff while configuration errors surface immediately; workflow state is
+  reset between runs; persistently ungrounded output is marked unverified.
 
 For end-to-end (Azure-connected) verification, run `python main.py` and check
 that every curator/assessor output contains `[source: ...]` markers and that
@@ -184,7 +196,13 @@ docker run -p 8501:8501 \
 
 - **Grounding with refusal** — agents must cite approved sources; the
   knowledge tool returns *"Do not invent an answer"* for unknown topics and a
-  critic gate rejects uncited output.
+  critic gate rejects uncited output. Output that stays ungrounded after a
+  corrective retry is surfaced with an explicit "not verified" warning rather
+  than presented as fact.
+- **Input guardrails** — intake output is validated before any agent or
+  scheduler consumes it; unknown teams, unknown certifications, and
+  unparseable requests produce guidance, and malformed deadlines are
+  normalised instead of trusted.
 - **Privacy by design** — synthetic IDs only; the Manager Insights Agent is
   instructed to report aggregates, never rank individuals or speculate about
   personal circumstances.

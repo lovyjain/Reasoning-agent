@@ -71,7 +71,12 @@ def compute_team_capacity_report(
     for learner in learners():
         if learner["team"].lower() != team_id.lower():
             continue
-        signals = signals_by_emp.get(learner["employee_id"], {})
+        signals = signals_by_emp.get(learner["employee_id"])
+        # Missing signals are a data-integrity gap: fall back to org-average
+        # assumptions but flag it, so downstream agents do not present an
+        # assumed capacity as a measured one.
+        signals_available = signals is not None
+        signals = signals or {}
         capacity = weekly_study_capacity(
             signals.get("meeting_hours_per_week", 20),
             signals.get("focus_hours_per_week", 10),
@@ -85,8 +90,11 @@ def compute_team_capacity_report(
             "hours_studied": learner["hours_studied"],
             "remaining_hours": remaining,
             "preferred_learning_slot": signals.get("preferred_learning_slot", "unknown"),
+            "signals_available": signals_available,
             **feasibility(remaining, capacity, weeks),
         }
+        if not signals_available:
+            entry["notes"] = "work signals unavailable; capacity is an org-average assumption"
         report.append(entry)
     if not report:
         return json.dumps({"error": f"No learners found for team '{team_id}'"})

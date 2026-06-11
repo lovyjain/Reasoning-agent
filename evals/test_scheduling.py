@@ -50,3 +50,17 @@ def test_team_capacity_report_covers_whole_team():
 def test_unknown_team_is_an_error_not_a_hallucination():
     report = json.loads(compute_team_capacity_report("AZ-204", "TEAM-Z", "2026-08-15"))
     assert "error" in report
+
+
+def test_missing_work_signals_are_flagged_not_masked(monkeypatch):
+    """ISSUE-10: assumed capacity must be marked as an assumption."""
+    import tools.scheduling as sched
+
+    subset = [w for w in sched.work_signals() if w["employee_id"] != "EMP-003"]
+    monkeypatch.setattr(sched, "work_signals", lambda: subset)
+    report = json.loads(compute_team_capacity_report("AZ-204", "TEAM-A", "2026-08-15"))
+    by_emp = {m["employee_id"]: m for m in report["members"]}
+    assert by_emp["EMP-003"]["signals_available"] is False
+    assert "assumption" in by_emp["EMP-003"]["notes"]
+    assert by_emp["EMP-001"]["signals_available"] is True
+    assert "notes" not in by_emp["EMP-001"]

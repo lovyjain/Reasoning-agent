@@ -1,4 +1,4 @@
-"""Builds the five CertReady agents on the Microsoft Agent Framework (>=1.8).
+"""Builds the six CertReady agents on the Microsoft Agent Framework (>=1.8).
 
 Model access is resolved in this order:
 1. AZURE_AI_PROJECT_ENDPOINT  -> Microsoft Foundry project (FoundryChatClient)
@@ -6,7 +6,6 @@ Model access is resolved in this order:
 """
 
 import os
-from datetime import date
 
 from dotenv import load_dotenv
 
@@ -67,19 +66,24 @@ def _create_client():
 def _curator_tools():
     tools = [search_knowledge_base, get_certification, get_role_requirements]
     if os.getenv("ENABLE_LEARN_MCP", "").lower() == "true":
-        from agent_framework import MCPStreamableHTTPTool
+        # Optional enrichment: the demo must keep working if the external
+        # MCP server or the tool wrapper is unavailable.
+        try:
+            from agent_framework import MCPStreamableHTTPTool
 
-        tools.append(
-            MCPStreamableHTTPTool(
-                name="microsoft_learn",
-                url="https://learn.microsoft.com/api/mcp",
+            tools.append(
+                MCPStreamableHTTPTool(
+                    name="microsoft_learn",
+                    url="https://learn.microsoft.com/api/mcp",
+                )
             )
-        )
+        except Exception as exc:
+            print(f"[warn] Microsoft Learn MCP unavailable, continuing without it: {exc}")
     return tools
 
 
 def create_agents():
-    """Return the five CertReady agents keyed by name."""
+    """Return the six CertReady agents keyed by name."""
     from agent_framework import Agent
 
     client = _create_client()
@@ -94,8 +98,8 @@ def create_agents():
             "Extract the goal from the manager's request and reply with ONLY a JSON "
             'object: {"team_id": str, "certification_id": str, "deadline_iso": "YYYY-MM-DD"}. '
             "Known teams: TEAM-A, TEAM-B. Known certifications: AZ-204, AZ-400, AZ-305, DP-203. "
-            "If no deadline is given, choose a date 8 weeks from today. "
-            f"Today is {date.today().isoformat()}. {SYNTHETIC_RULE}"
+            "If no deadline is given, choose a date 8 weeks from today; the "
+            f"current date is provided with each request. {SYNTHETIC_RULE}"
         ),
     )
 

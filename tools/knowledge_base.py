@@ -78,8 +78,14 @@ def retrieve(query: str, top_k: int = 4) -> list[Chunk]:
 
 
 def _retrieve_azure_search(query: str, top_k: int) -> list[Chunk]:
-    from azure.core.credentials import AzureKeyCredential
-    from azure.search.documents import SearchClient
+    try:
+        from azure.core.credentials import AzureKeyCredential
+        from azure.search.documents import SearchClient
+    except ImportError as exc:
+        raise RuntimeError(
+            "AZURE_SEARCH_ENDPOINT is set but the 'azure-search-documents' "
+            "package is not installed. Run: pip install azure-search-documents"
+        ) from exc
 
     client = SearchClient(
         endpoint=os.environ["AZURE_SEARCH_ENDPOINT"],
